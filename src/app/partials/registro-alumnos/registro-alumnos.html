@@ -3,18 +3,20 @@
     <div class="body-registro">
       <div class="row mt-3 mb-3">
         <div class="form-group col-12">
-          <label class="title-user" for="tipo_usuario"> Ingresa los datos del alumno </label>
+          <label class="title-user" for="tipo_usuario">
+            Ingresa los datos del alumno
+          </label>
         </div>
       </div>
 
       <mat-form-field class="mat-input" appearance="outline">
-        <mat-label>Matrícula</mat-label>
+        <mat-label>ID/Matrícula</mat-label>
         <input
           matInput
           [(ngModel)]="alumno.matricula"
+          mask="000000000"
           name="id"
-          placeholder="Escribe matrícula"
-        />
+          placeholder="Escribe ID o matrícula">
       </mat-form-field>
       @if (errors.matricula) {
         <div class="invalid-feedback">{{ errors.matricula }}</div>
@@ -26,8 +28,7 @@
           matInput
           [(ngModel)]="alumno.first_name"
           placeholder="Escribe nombre"
-          (keypress)="soloLetras($event)"
-        />
+          (keypress)="soloLetras($event)">
       </mat-form-field>
       @if (errors.first_name) {
         <div class="invalid-feedback">{{ errors.first_name }}</div>
@@ -39,8 +40,7 @@
           matInput
           [(ngModel)]="alumno.last_name"
           placeholder="Escribe apellidos"
-          (keypress)="soloLetras($event)"
-        />
+          (keypress)="soloLetras($event)">
       </mat-form-field>
       @if (errors.last_name) {
         <div class="invalid-feedback">{{ errors.last_name }}</div>
@@ -52,8 +52,7 @@
           matInput
           [(ngModel)]="alumno.email"
           placeholder="Escribe correo electrónico"
-          [disabled]="editar"
-        />
+          [disabled]="editar">
       </mat-form-field>
       @if (errors.email) {
         <div class="invalid-feedback">{{ errors.email }}</div>
@@ -66,8 +65,7 @@
             matInput
             [(ngModel)]="alumno.password"
             [type]="inputType_1"
-            placeholder="Escribe contraseña"
-          />
+            placeholder="Escribe contraseña">
           <mat-icon matSuffix class="eye-icon" (click)="showPassword()">
             {{ hide_1 ? 'visibility_off' : 'visibility' }}
           </mat-icon>
@@ -84,8 +82,7 @@
             matInput
             [(ngModel)]="alumno.confirmar_password"
             [type]="inputType_2"
-            placeholder="Confirma la contraseña"
-          />
+            placeholder="Confirma la contraseña">
           <mat-icon matSuffix class="eye-icon" (click)="showPwdConfirmar()">
             {{ hide_2 ? 'visibility_off' : 'visibility' }}
           </mat-icon>
@@ -99,43 +96,28 @@
         <mat-label>Fecha de nacimiento</mat-label>
         <input
           matInput
-          class="input-fecha"
-          readonly
-          [matDatepicker]="pickerNacimiento"
-          [min]="fechaMin"
-          [max]="fechaMax"
-          [(ngModel)]="alumno.fecha_nacimiento"
-          name="fecha_nacimiento"
-          placeholder="DD/MM/AAAA"
-          (click)="pickerNacimiento.open()"
-          (dateChange)="onFechaChange($event.value)"
-        />
-        <mat-datepicker-toggle matIconSuffix [for]="pickerNacimiento"></mat-datepicker-toggle>
-        <mat-datepicker #pickerNacimiento startView="multi-year" [startAt]="fechaMax"></mat-datepicker>
+          [matDatepicker]="picker"
+          [(ngModel)]="fechaVisual"
+          (focus)="picker.open()"
+          placeholder="Agregar fecha"
+          (dateChange)="changeFecha($event)"
+          type="text">
+        <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-datepicker #picker></mat-datepicker>
       </mat-form-field>
       @if (errors.fecha_nacimiento) {
         <div class="invalid-feedback">{{ errors.fecha_nacimiento }}</div>
-      }
-
-      <mat-form-field class="mat-input" appearance="outline">
-        <mat-label>Edad</mat-label>
-        <input matInput [(ngModel)]="alumno.edad" mask="00" placeholder="Escribe la edad" />
-      </mat-form-field>
-      @if (errors.edad) {
-        <div class="invalid-feedback">{{ errors.edad }}</div>
       }
 
       <mat-form-field class="mat-input mat-hint-margin" appearance="outline">
         <mat-label>CURP</mat-label>
         <input
           matInput
-          minlength="18"
           maxlength="18"
           [(ngModel)]="alumno.curp"
           placeholder="Escribe CURP"
-          style="text-transform: uppercase"
-        />
-        <mat-hint align="end">{{ alumno.curp?.length || 0 }}/18</mat-hint>
+          style="text-transform: uppercase;">
+        <mat-hint align="end">{{ alumno.curp.length || 0 }}/18</mat-hint>
       </mat-form-field>
       @if (errors.curp) {
         <div class="invalid-feedback">{{ errors.curp }}</div>
@@ -149,12 +131,23 @@
           maxlength="13"
           [(ngModel)]="alumno.rfc"
           placeholder="Escribe RFC"
-          style="text-transform: uppercase"
-        />
-        <mat-hint align="end">{{ alumno.rfc?.length || 0 }}/13</mat-hint>
+          style="text-transform: uppercase;">
+        <mat-hint align="end">{{ alumno.rfc.length || 0 }}/13</mat-hint>
       </mat-form-field>
       @if (errors.rfc) {
         <div class="invalid-feedback">{{ errors.rfc }}</div>
+      }
+
+      <mat-form-field class="mat-input" appearance="outline">
+        <mat-label>Edad</mat-label>
+        <input
+          matInput
+          [(ngModel)]="alumno.edad"
+          mask="00"
+          placeholder="Escribe edad">
+      </mat-form-field>
+      @if (errors.edad) {
+        <div class="invalid-feedback">{{ errors.edad }}</div>
       }
 
       <mat-form-field class="mat-input" appearance="outline">
@@ -163,8 +156,7 @@
           matInput
           [(ngModel)]="alumno.telefono"
           mask="(000) 000-0000"
-          placeholder="Escribe teléfono"
-        />
+          placeholder="Escribe teléfono">
       </mat-form-field>
       @if (errors.telefono) {
         <div class="invalid-feedback">{{ errors.telefono }}</div>
@@ -172,21 +164,29 @@
 
       <mat-form-field class="mat-input" appearance="outline">
         <mat-label>Ocupación</mat-label>
-        <input matInput [(ngModel)]="alumno.ocupacion" placeholder="Escribe la ocupación" />
+        <input
+          matInput
+          [(ngModel)]="alumno.ocupacion"
+          placeholder="Escribe ocupacion"
+          (keypress)="soloLetras($event)">
       </mat-form-field>
       @if (errors.ocupacion) {
         <div class="invalid-feedback">{{ errors.ocupacion }}</div>
       }
 
       <div class="section-buttons">
-        <button class="btn btn-danger" (click)="regresar()">Cancelar</button>
+        <button class="btn btn-danger" type="button" (click)="regresar()">Cancelar</button>
 
         @if (!editar) {
-          <button class="btn btn-primary" type="submit" (click)="registrar()">Registrar</button>
+          <button class="btn btn-primary" type="submit" [disabled]="enviando" (click)="registrar()">
+            Registrar
+          </button>
         }
 
         @if (editar) {
-          <button class="btn btn-primary" type="submit" (click)="actualizar()">Actualizar</button>
+          <button class="btn btn-primary" type="submit" (click)="actualizar()">
+            Actualizar
+          </button>
         }
       </div>
     </div>
