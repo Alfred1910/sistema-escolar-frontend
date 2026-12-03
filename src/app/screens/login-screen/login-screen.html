@@ -4,7 +4,13 @@
     <div class="login-form-section">
       <!-- Identidad institucional -->
       <div class="login-brand">
-        <img src="/assets/images/escudoB.png" alt="Escudo BUAP" class="logo-buap" />
+         <img
+          src="/assets/images/escudoB.png"
+          alt="Escudo BUAP"
+          class="logo-buap"
+          width="40"
+          height="40"
+        />
         <span class="brand-title">Sistema Escolar</span>
       </div>
 
@@ -27,7 +33,7 @@
             [(ngModel)]="username"
           />
 
-          @if (errors.username) {
+ @if (errors.username) {
             <div class="invalid-feedback d-block">{{ errors.username }}</div>
           }
         </div>
@@ -87,7 +93,7 @@
           }
         </button>
 
-        <!-- Registro de usuario -->
+         <!-- Registro de usuario -->
         <div class="form-register">
           <span>¿No tienes cuenta?</span>
           <button type="button" class="login-text-link" (click)="registrar()">Regístrate</button>
@@ -110,3 +116,5 @@
     </div>
   </div>
 </section>
+
+

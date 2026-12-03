@@ -1,10 +1,11 @@
-import { number } from './../../../node_modules/zod/src/v4/core/regexes';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 import { AuthService } from './auth-service';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 import { DatosAlumno } from '../interfaces/usuarios.interfaces';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
@@ -18,7 +19,7 @@ export class AlumnosService {
   private getAuthHeaders(): HttpHeaders {
     const token = this.authService.getSessionToken();
     return token
-      ? new HttpHeaders({ 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` })
+      ? new HttpHeaders({ 'Content-Type': 'application/json', 'Authorization': `Token ${token}` })
       : new HttpHeaders({ 'Content-Type': 'application/json' });
   }
 
@@ -75,7 +76,6 @@ export class AlumnosService {
       if (!this.validatorService.required(data["password"])) {
         error["password"] = this.errorService.required;
       } else {
-        // <-- CORREGIDO: Convertimos a String seguro para evitar error de tipo undefined
         const pass = String(data["password"]);
         if (!/[A-Z]/.test(pass) || !/[a-z]/.test(pass) || !/\d/.test(pass) || !/[^A-Za-z0-9]/.test(pass)) {
           error["password"] = "La contraseña debe incluir mayúscula, minúscula, número y carácter especial";
@@ -89,7 +89,6 @@ export class AlumnosService {
       }
     }
 
-    // Validación estricta de mayoría de edad por años, meses y días exactos
     if (!this.validatorService.required(data["fecha_nacimiento"])) {
       error["fecha_nacimiento"] = this.errorService.required;
     } else {
@@ -150,5 +149,11 @@ export class AlumnosService {
     }
 
     return error;
+  }
+
+  // Servicio HTTP para registrar un nuevo alumno
+  public registrarAlumno(data: any): Observable<any> {
+    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    return this.http.post<any>(`${environment.url_api}/alumnos/`, data, { headers });
   }
 }
