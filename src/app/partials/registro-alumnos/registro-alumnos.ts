@@ -1,13 +1,15 @@
-import { Component, inject, Input, OnInit } from '@angular/core';
+import { Component, inject, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { Location } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerInputEvent } from '@angular/material/datepicker';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { AlumnosService } from '../../services/alumnos-service';
 import { NotificationService } from '../../services/tools/notification-service';
-import { DatosAlumno, ErroresFormulario, RegistroAlumno } from '../../interfaces/usuarios.interfaces';
+import { AlumnoApi, DatosAlumno, ErroresFormulario, RegistroAlumno } from '../../interfaces/usuarios.interfaces';
 import { mensajeError } from '../../shared/mensaje-error';
 import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fecha-es';
+import { parsearFecha } from '../../shared/utils-formulario';
 
 @Component({
   selector: 'app-registro-alumnos',
@@ -20,11 +22,12 @@ import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fech
   templateUrl: './registro-alumnos.html',
   styleUrl: './registro-alumnos.scss',
 })
-export class RegistroAlumnos implements OnInit {
+export class RegistroAlumnos implements OnInit, OnChanges {
   @Input() rol: string = '';
   @Input() datos_user: DatosAlumno = {} as DatosAlumno;
 
   private location = inject(Location);
+  private route = inject(ActivatedRoute);
   private alumnosService = inject(AlumnosService);
   private notificationService = inject(NotificationService);
 
@@ -44,6 +47,30 @@ export class RegistroAlumnos implements OnInit {
 
   ngOnInit(): void {
     this.alumno.rol = this.rol || 'alumno';
+
+    const idRuta = Number(this.route.snapshot.paramMap.get('id'));
+    if (this.datos_user && (this.datos_user as any).id) {
+      this.cargarDatosDesdeInput(this.datos_user as unknown as AlumnoApi);
+    } else if (idRuta) {
+      this.editar = true;
+      this.alumnosService.obtenerAlumnoPorID(idRuta).subscribe({
+        next: (resp) => this.cargarDatosDesdeInput(resp),
+        error: (err) => this.notificationService.error(mensajeError(err, 'No se pudo cargar el alumno'))
+      });
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['datos_user'] && this.datos_user && (this.datos_user as any).id) {
+      this.cargarDatosDesdeInput(this.datos_user as unknown as AlumnoApi);
+    }
+  }
+
+  private cargarDatosDesdeInput(data: AlumnoApi): void {
+    this.editar = true;
+    this.alumno = this.alumnosService.alumnoAFormulario(data);
+    this.fechaVisual = parsearFecha(data.fecha_nacimiento);
+    this.alumno.fecha_nacimiento = this.fechaVisual;
   }
 
   public regresar(): void {
@@ -88,11 +115,41 @@ export class RegistroAlumnos implements OnInit {
     });
   }
 
-  public actualizar(): void {}
+  public actualizar(): void {
+    this.errors = this.alumnosService.validarAlumno(this.alumno, this.editar);
+
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    const fecha = this.alumno.fecha_nacimiento instanceof Date
+      ? this.formatearFecha(this.alumno.fecha_nacimiento)
+      : String(this.alumno.fecha_nacimiento);
+
+    const data = {
+      ...this.alumno,
+      rol: this.rol || 'alumno',
+      fecha_nacimiento: fecha,
+    };
+
+    this.enviando = true;
+    this.alumnosService.actualizarAlumno(data).subscribe({
+      next: () => {
+        this.enviando = false;
+        this.notificationService.success('Alumno actualizado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.enviando = false;
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el alumno'));
+      }
+    });
+  }
 
   // Se ejecuta al elegir una fecha en el calendario o al escribirla en el campo
   public changeFecha(event: MatDatepickerInputEvent<Date>): void {
     this.alumno.fecha_nacimiento = event.value;
+    this.fechaVisual = event.value;
   }
 
   public soloLetras(event: KeyboardEvent): void {
