@@ -1,6 +1,9 @@
 import { Component, inject, OnInit, ViewChild } from '@angular/core';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatTableDataSource } from '@angular/material/table';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
@@ -13,7 +16,15 @@ import { MaestroApi } from '../../interfaces/usuarios.interfaces';
 
 @Component({
   selector: 'app-maestros-screen',
-  imports: [...SHARED_IMPORTS, PageHeader],
+  imports: [
+    ...SHARED_IMPORTS,
+    PageHeader,
+    MatTableModule,
+    MatPaginatorModule,
+    MatSortModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   templateUrl: './maestros-screen.html',
   styleUrl: './maestros-screen.scss',
 })
@@ -43,10 +54,16 @@ export class MaestrosScreen implements OnInit {
 
   public dataSource = new MatTableDataSource<MaestroApi>([]);
 
-  // La tabla está dentro de un @if, por eso el paginador se asigna cuando aparece en la vista
+  // La tabla está dentro de un @if, por eso el paginador y sort se asignan cuando aparecen en la vista
   @ViewChild(MatPaginator) set paginator(paginator: MatPaginator | undefined) {
     if (paginator) {
       this.dataSource.paginator = paginator;
+    }
+  }
+
+  @ViewChild(MatSort) set sort(sort: MatSort | undefined) {
+    if (sort) {
+      this.dataSource.sort = sort;
     }
   }
 
@@ -59,8 +76,25 @@ export class MaestrosScreen implements OnInit {
   public obtenerMaestros(): void {
     this.cargando = true;
     this.maestrosService.obtenerListaMaestros().subscribe({
-      next: (response) => {
+      next: (response: MaestroApi[]) => {
         this.dataSource.data = response;
+
+        // Filtra por nombre completo usando data.user
+        this.dataSource.filterPredicate = (data: MaestroApi, filter: string) => {
+          const nombreCompleto = `${data.user.first_name} ${data.user.last_name}`.toLowerCase();
+          return nombreCompleto.includes(filter);
+        };
+
+        // Permite ordenar 'nombre' por nombre y apellidos, y 'id_trabajador' por ID
+        this.dataSource.sortingDataAccessor = (item: MaestroApi, property: string) => {
+          switch (property) {
+            case 'nombre':
+              return `${item.user.first_name} ${item.user.last_name}`.toLowerCase();
+            default:
+              return (item as any)[property];
+          }
+        };
+
         this.cargando = false;
       },
       error: () => {
@@ -68,6 +102,15 @@ export class MaestrosScreen implements OnInit {
         this.notificationService.error('No se pudo obtener la lista de maestros');
       }
     });
+  }
+
+  public applyFilter(event: Event): void {
+    const filterValue = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = filterValue.trim().toLowerCase();
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
   }
 
   // idMaestro identifica el registro; idUsuario es la cuenta asociada, que es la que se guarda en la sesión

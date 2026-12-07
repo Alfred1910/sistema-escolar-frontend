@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
@@ -11,10 +12,17 @@ import { AuthService } from '../../services/auth-service';
 import { AdministradoresService } from '../../services/administradores-service';
 import { NotificationService } from '../../services/tools/notification-service';
 import { AdministradorApi } from '../../interfaces/usuarios.interfaces';
+import { MatTableModule } from '@angular/material/table';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatSortModule } from '@angular/material/sort';
+
 
 @Component({
   selector: 'app-admin-screen',
-  imports: [...SHARED_IMPORTS, PageHeader],
+  imports: [...SHARED_IMPORTS,
+    MatTableModule,
+    MatPaginatorModule,
+    MatSortModule,PageHeader],
   templateUrl: './admin-screen.html',
   styleUrl: './admin-screen.scss',
 })
