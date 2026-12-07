@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 import { ValidatorService } from './tools/validator-service';
 import { ErrorsService } from './tools/errors-service';
 import { AlumnoApi, ErroresFormulario, RegistroAlumno } from '../interfaces/usuarios.interfaces';
+import { parsearFecha } from '../shared/utils-formulario';
 
 @Injectable({
   providedIn: 'root',
@@ -115,5 +116,40 @@ export class AlumnosService {
   // Método para obtener la lista de alumnos desde la base de datos
   public obtenerListaAlumnos(): Observable<AlumnoApi[]> {
     return this.http.get<AlumnoApi[]>(`${environment.url_api}/lista-alumnos/`);
+  }
+// Obtiene un alumno por el id de su registro (GET /alumnos/?id=)
+  public obtenerAlumnoPorID(id: number): Observable<AlumnoApi> {
+    return this.http.get<AlumnoApi>(`${environment.url_api}/alumnos/`, { params: { id } });
+  }
+
+  // Convierte la respuesta del backend al modelo del formulario
+  public alumnoAFormulario(alumno: AlumnoApi): RegistroAlumno {
+    return {
+      id: alumno.id,
+      rol: 'alumno',
+      matricula: alumno.matricula,
+      first_name: alumno.user.first_name,
+      last_name: alumno.user.last_name,
+      email: alumno.user.email,
+      password: '',
+      confirmar_password: '',
+      fecha_nacimiento: parsearFecha(alumno.fecha_nacimiento),
+      curp: alumno.curp,
+      rfc: alumno.rfc,
+      edad: alumno.edad,
+      telefono: alumno.telefono,
+      ocupacion: alumno.ocupacion
+    };
+  }
+
+  // Actualiza un alumno (PUT /alumnos/)
+  public actualizarAlumno(data: Omit<RegistroAlumno, 'fecha_nacimiento'> & { fecha_nacimiento: string }): Observable<unknown> {
+    const { password, confirmar_password, ...datos } = data;
+    return this.http.put<unknown>(`${environment.url_api}/alumnos/`, datos);
+  }
+
+  // Elimina un alumno (DELETE /alumnos/?id=)
+  public eliminarAlumno(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${environment.url_api}/alumnos/`, { params: { id } });
   }
 }
